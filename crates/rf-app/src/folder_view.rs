@@ -8432,7 +8432,7 @@ impl FolderView {
             .border_color(p.divider)
             .on_drag_move(cx.listener(|this, e: &DragMoveEvent<ColumnResize>, _, cx| {
                 let Some((ix, sx, sw)) = this.col_drag else { return };
-                let dx = f32::from(e.event.position.x) - sx;
+                let dx = crate::rtl::drag_dx(f32::from(e.event.position.x) - sx);
                 // The columns after Name scroll sideways (issues 342, 372): a column may grow past the pane's edge, and the Name column
                 // may take the pane up to a strip of the others. Nothing is hidden any more for being too wide.
                 if ix == NAME_COL {

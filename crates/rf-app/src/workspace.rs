@@ -10048,7 +10048,7 @@ impl Render for Workspace {
                     .on_drag(ResizeSplit, |_, _, _, cx| cx.new(|_| ResizeGhost));
                 let follow = cx.listener(move |_, e: &DragMoveEvent<ResizeSplit>, _, cx| {
                     let share = if side_by_side {
-                        split_share(f32::from(e.event.position.x), f32::from(e.bounds.left()), f32::from(e.bounds.size.width))
+                        split_share(crate::rtl::reading_x(f32::from(e.event.position.x), f32::from(e.bounds.left()), f32::from(e.bounds.size.width)), f32::from(e.bounds.left()), f32::from(e.bounds.size.width))
                     } else {
                         split_share(f32::from(e.event.position.y), f32::from(e.bounds.top()), f32::from(e.bounds.size.height))
                     };
@@ -10463,11 +10463,12 @@ impl Render for Workspace {
                         let s = cx.global::<crate::settings::Settings>();
                         // (the content card's right margin and border: none in the Explorer look, none at the right when compact)
                         let margin = if s.windows_file_explorer_theme || s.compact_window { 0. } else { 9. };
-                        let w = f32::from(e.bounds.right() - e.event.position.x) - margin;
+                        let x = crate::rtl::reading_x(f32::from(e.event.position.x), f32::from(e.bounds.left()), f32::from(e.bounds.size.width));
+                        let w = f32::from(e.bounds.right()) - x - margin;
                         this.set_pane_width(false, w, cx);
                     }))
                     .on_drag_move(cx.listener(|this, e: &DragMoveEvent<ResizeSidebar>, _, cx| {
-                        let w = f32::from(e.event.position.x - e.bounds.left());
+                        let w = crate::rtl::reading_x(f32::from(e.event.position.x), f32::from(e.bounds.left()), f32::from(e.bounds.size.width)) - f32::from(e.bounds.left());
                         this.set_pane_width(true, w, cx);
                     }))
                     .children(sidebar.map(|s| {
@@ -10664,7 +10665,7 @@ impl Render for Workspace {
                         // (h_flex centers its children; the column of bars and the file list must take the row's height)
                         .items_stretch()
                         .on_drag_move(cx.listener(|this, e: &DragMoveEvent<ResizeVtabs>, _, cx| {
-                            let w = f32::from(e.event.position.x - e.bounds.left());
+                            let w = crate::rtl::reading_x(f32::from(e.event.position.x), f32::from(e.bounds.left()), f32::from(e.bounds.size.width)) - f32::from(e.bounds.left());
                             this.set_vertical_tabs_width(w, cx);
                         }))
                         .child(rail)
