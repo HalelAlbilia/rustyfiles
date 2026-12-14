@@ -1301,8 +1301,13 @@ impl StateInner {
                 let mut item_origin = bounds.origin + Point::new(px(0.), padding.top);
                 item_origin.y -= layout_response.scroll_top.offset_in_item;
                 for item in &mut layout_response.item_layouts {
+                    // Right to left (rustyfiles' Hebrew interface): an item narrower than the list starts at its right edge.
+                    let mut origin = item_origin;
+                    if crate::layout_rtl() {
+                        origin.x = bounds.origin.x + bounds.size.width - item.size.width;
+                    }
                     window.with_content_mask(Some(ContentMask { bounds }), |window| {
-                        item.element.prepaint_at(item_origin, window, cx);
+                        item.element.prepaint_at(origin, window, cx);
                     });
 
                     if let Some(autoscroll_bounds) = window.take_autoscroll()
