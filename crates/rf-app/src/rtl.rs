@@ -68,6 +68,32 @@ enum VisualDirection {
     Right,
 }
 
+/// In the right-to-left (Hebrew) layout every one-line text field starts at its right edge while it is empty or holds Hebrew, as in
+/// Windows in Hebrew, and at its left edge once it holds a path or a Latin text. WHY: the toolkit lays a field out left to right, so
+/// an empty path field showed its caret at the left end, on the last letter of the right-aligned "הזן נתיב".
+pub fn align_text_fields(cx: &mut App) {
+    use gpui_kit::component::input::{InputEvent, InputState};
+    fn align(state: &mut InputState, cx: &mut Context<InputState>) {
+        if !gpui_kit::layout_rtl() {
+            return;
+        }
+        let value = state.value();
+        let shown = if value.is_empty() { state.presentation().placeholder().to_string() } else { value.to_string() };
+        let rtl = first_strong_is_rtl(&shown) || shown.trim().is_empty();
+        state.set_text_align(if rtl { gpui_kit::TextAlign::Right } else { gpui_kit::TextAlign::Left }, cx);
+    }
+    cx.observe_new(|state: &mut InputState, _, cx| {
+        align(state, cx);
+        cx.subscribe_self(|state, ev: &InputEvent, cx| {
+            if let InputEvent::Change = ev {
+                align(state, cx);
+            }
+        })
+        .detach();
+    })
+    .detach();
+}
+
 pub fn first_strong_is_rtl(text: &str) -> bool {
     text.chars()
         .find_map(|c| match bidi_class(c) {
@@ -113,6 +139,18 @@ pub fn reading_icon(icon: gpui_kit::assets::IconName) -> gpui_kit::assets::IconN
         L::ChevronRight => L::ChevronLeft,
         other => other,
     }
+}
+
+/// A drag's sideways move as the reading direction sees it: in the right-to-left layout a column, a pane or a slider grows
+/// towards the left, so a move to the left is a positive step there.
+pub fn drag_dx(dx: f32) -> f32 {
+    if gpui_kit::layout_rtl() { -dx } else { dx }
+}
+
+/// A pointer's x inside a box `left`..`left + width`, mirrored in the right-to-left layout, so code that measures from the box's
+/// left edge measures from its right edge there (where the mirrored layout put the start of the sidebar, a slider's track…).
+pub fn reading_x(x: f32, left: f32, width: f32) -> f32 {
+    if gpui_kit::layout_rtl() { left + width - (x - left) } else { x }
 }
 
 pub fn has_rtl(text: &str) -> bool {

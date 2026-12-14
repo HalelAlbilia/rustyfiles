@@ -2845,7 +2845,7 @@ pub(crate) fn slider_for(spec: SliderSpec, p: &Palette, value: u8, focus: FocusH
             window.focus(&f_down, cx);
             SLIDER_HELD.store(id, std::sync::atomic::Ordering::Relaxed);
             let b = b_down.get();
-            apply_down(slider_position_at(f32::from(e.position.x), f32::from(b.left()), f32::from(b.size.width), thumb_w, max), cx);
+            apply_down(slider_position_at(crate::rtl::reading_x(f32::from(e.position.x), f32::from(b.left()), f32::from(b.size.width)), f32::from(b.left()), f32::from(b.size.width), thumb_w, max), cx);
             cx.stop_propagation();
         })
         .on_drag(SliderDrag(id), |_, _, _, cx| cx.new(|_| SliderGhost))
@@ -2857,7 +2857,7 @@ pub(crate) fn slider_for(spec: SliderSpec, p: &Palette, value: u8, focus: FocusH
                 }
                 // the same box as a click uses (the probe's), so a click and a drag agree on the value under the pointer
                 let b = b_drag.get();
-                apply_drag(slider_position_at(f32::from(e.event.position.x), f32::from(b.left()), f32::from(b.size.width), thumb_w, max), cx);
+                apply_drag(slider_position_at(crate::rtl::reading_x(f32::from(e.event.position.x), f32::from(b.left()), f32::from(b.size.width)), f32::from(b.left()), f32::from(b.size.width), thumb_w, max), cx);
             }
         })
         // (captured, so the arrows reach the slider before the file list's own shortcuts do)
