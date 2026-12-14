@@ -15,6 +15,9 @@ The changes give GPUI a right-to-left layout, which the Hebrew interface turns o
    lines at word boundaries by measured width, and each line is shaped on its own. The usual wrapping cuts one shaped line by
    glyph order and draws each piece from its first glyph's x; a right-to-left run's glyphs go right to left, so the pieces
    overlapped and ran out of their box.
+5. `src/elements/uniform_list.rs` and `src/elements/list.rs` (`prepaint`): an item narrower than its list starts at the list's
+   right edge. Items are laid out as roots of their own, so the mirror in (2) does not move them, and the Details rows stood at
+   the left while their column headers stood at the right.
 
 To move to a newer gpui-pre: copy the new crate here and make the same changes again (or drop this folder and the patch line
 when GPUI lays out right to left on its own).

@@ -496,7 +496,7 @@ impl Element for UniformList {
                     window.with_content_mask(Some(content_mask), |window| {
                         for (mut item, ix) in items.into_iter().zip(visible_range.clone()) {
                             let item_top = item_height_f64 * ix as f64 - scroll_top;
-                            let item_origin = padded_bounds.origin
+                            let mut item_origin = padded_bounds.origin
                                 + point(scroll_offset.x, Pixels::from(item_top));
 
                             let available_width = if can_scroll_horizontally {
@@ -508,7 +508,14 @@ impl Element for UniformList {
                                 AvailableSpace::Definite(available_width),
                                 AvailableSpace::Definite(item_height),
                             );
-                            item.layout_as_root(available_space, window, cx);
+                            let item_size = item.layout_as_root(available_space, window, cx);
+                            // Right to left (rustyfiles' Hebrew interface): a row narrower than the list starts at the list's right
+                            // edge, as the mirrored layout puts everything else (the column headers above it among them).
+                            if crate::layout_rtl() {
+                                item_origin.x = padded_bounds.origin.x + padded_bounds.size.width
+                                    - item_size.width
+                                    - scroll_offset.x;
+                            }
                             item.prepaint_at(item_origin, window, cx);
                             frame_state.items.push(item);
                         }
