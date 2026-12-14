@@ -511,8 +511,13 @@ impl Element for UniformList {
                             let item_size = item.layout_as_root(available_space, window, cx);
                             // Right to left (rustyfiles' Hebrew interface): a row narrower than the list starts at the list's right
                             // edge, as the mirrored layout puts everything else (the column headers above it among them).
+                            // The place is mirrored inside the list's own box: the left padding (the gap before a row) becomes the gap
+                            // at the right, as it does for the header above, which the whole layout mirrors; the right padding keeps
+                            // room for the scrollbar on the left.
                             if crate::layout_rtl() {
-                                item_origin.x = padded_bounds.origin.x + padded_bounds.size.width
+                                let lead = padded_bounds.origin.x - bounds.origin.x;
+                                item_origin.x = bounds.origin.x + bounds.size.width
+                                    - lead
                                     - item_size.width
                                     - scroll_offset.x;
                             }
