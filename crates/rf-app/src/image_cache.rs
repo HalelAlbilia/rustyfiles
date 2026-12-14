@@ -532,7 +532,11 @@ impl ImageCache {
         };
         // a split archive's part asks for the archive's icon, through a stand-in file of that type
         let part = crate::icons::part_of_archive(e).is_some();
-        let path = if remote || part { rf_win::thumbs::stand_in(e.is_dir(), ext) } else { dir.join(&*e.name) };
+        // (the one picture every plain folder shares is asked of an empty stand-in folder: asked of the first folder drawn, it was
+        // that folder's own icon when the shell gives it one that its attributes do not tell, as Windows does for the Desktop, and
+        // every folder then showed the Desktop's icon)
+        let generic_dir = e.is_dir() && !unique;
+        let path = if remote || part || generic_dir { rf_win::thumbs::stand_in(e.is_dir(), ext) } else { dir.join(&*e.name) };
         // Per-file icons (exe/lnk/…) are unbounded in number: keep them in the LRU too.
         let r = self.lookup(key, || Request::new(key, path, size, Kind::Icon), unique);
         self.evict_over_budget();
@@ -965,7 +969,9 @@ impl ImageCache {
             key_of(&[&"extL", &ext, &key_size])
         };
         let part = crate::icons::part_of_archive(e).is_some();
-        let path = if sftp || part { rf_win::thumbs::stand_in(e.is_dir(), ext) } else { dir.join(&*e.name) };
+        // (the shared plain folder picture from a stand-in, as in `native_icon`)
+        let generic_dir = e.is_dir() && !per_file;
+        let path = if sftp || part || generic_dir { rf_win::thumbs::stand_in(e.is_dir(), ext) } else { dir.join(&*e.name) };
         let kind = if wants_thumb { Kind::Thumbnail } else { Kind::Icon };
         // every per-file picture (an exe's or a shortcut's icon too) is in the LRU, or browsing
         // folders of programs would keep them all until the app closes
@@ -1002,7 +1008,9 @@ impl ImageCache {
             key_of(&[&"winIconExt", &crate::icons::icon_ext(e), &key_size])
         };
         let part = crate::icons::part_of_archive(e).is_some();
-        let path = if sftp || part { rf_win::thumbs::stand_in(e.is_dir(), crate::icons::icon_ext(e)) } else { dir.join(&*e.name) };
+        // (the shared plain folder picture from a stand-in, as in `native_icon`)
+        let generic_dir = e.is_dir() && !own;
+        let path = if sftp || part || generic_dir { rf_win::thumbs::stand_in(e.is_dir(), crate::icons::icon_ext(e)) } else { dir.join(&*e.name) };
         let r = self.lookup(key, || Request::new(key, path, size, Kind::Icon), own);
         if own {
             self.evict_over_budget();
