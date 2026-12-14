@@ -78,6 +78,43 @@ pub fn first_strong_is_rtl(text: &str) -> bool {
         .unwrap_or(false)
 }
 
+/// An interface text of a right-to-left language as it is shown: each part between tabs (a menu item's text and its key) in a
+/// right-to-left isolate when it has Hebrew in it and mixes in Latin words, digits, or punctuation at an end. WHY: the toolkit lays
+/// every line out left to right, so "במקום סייר הקבצים, עם Dock" came out as "Dock במקום סייר הקבצים, עם" and a full stop stood at
+/// the right end. The isolate makes the shaper order the part right to left, as `display_text` does for file names. A text of
+/// Hebrew letters and spaces only is left as it is: it already reads right, and some become names ("תיקייה חדשה" for a new folder)
+/// that must not carry invisible marks.
+pub fn ui_text(text: &str) -> String {
+    text.split('\t').map(|part| if needs_isolate(part) { format!("\u{2067}{part}\u{2069}") } else { part.to_owned() }).collect::<Vec<_>>().join("\t")
+}
+
+fn needs_isolate(text: &str) -> bool {
+    if !has_rtl(text) || text.starts_with('\u{2067}') {
+        return false;
+    }
+    let rtl = |c: char| matches!(bidi_class(c), BidiClass::R | BidiClass::AL);
+    let trimmed = text.trim();
+    text.chars().any(|c| matches!(bidi_class(c), BidiClass::L | BidiClass::EN | BidiClass::AN))
+        || !trimmed.starts_with(rtl)
+        || !trimmed.ends_with(rtl)
+}
+
+/// An arrow or chevron that points along the reading direction, turned around in the right-to-left (Hebrew) layout: Back points
+/// right and a closed branch or a submenu points left there, as in Windows in Hebrew. Other icons are returned as they are.
+pub fn reading_icon(icon: gpui_kit::assets::IconName) -> gpui_kit::assets::IconName {
+    use gpui_kit::assets::IconName as L;
+    if !gpui_kit::layout_rtl() {
+        return icon;
+    }
+    match icon {
+        L::ArrowLeft => L::ArrowRight,
+        L::ArrowRight => L::ArrowLeft,
+        L::ChevronLeft => L::ChevronRight,
+        L::ChevronRight => L::ChevronLeft,
+        other => other,
+    }
+}
+
 pub fn has_rtl(text: &str) -> bool {
     text.chars()
         .any(|c| matches!(bidi_class(c), BidiClass::R | BidiClass::AL))
@@ -404,6 +441,17 @@ mod tests {
         // "ab אב": bytes 3 and 5 are drawn in the reverse order, a selection of "b א" lies in two places
         let glyphs = vec![(0, px(0.)), (1, px(10.)), (2, px(20.)), (3, px(40.)), (5, px(30.))];
         assert_eq!(selection_spans(glyphs.into_iter(), px(50.), 1..5), vec![px(10.)..px(30.), px(40.)..px(50.)]);
+    }
+
+    #[test]
+    fn ui_text_isolates_only_mixed_hebrew() {
+        assert_eq!(ui_text("תיקייה חדשה"), "תיקייה חדשה");
+        assert_eq!(ui_text("במקום סייר הקבצים, עם Dock"), "\u{2067}במקום סייר הקבצים, עם Dock\u{2069}");
+        assert_eq!(ui_text("לא נמצאו כפילויות."), "\u{2067}לא נמצאו כפילויות.\u{2069}");
+        assert_eq!(ui_text("העתק נתיב\tCtrl+Shift+C"), "העתק נתיב\tCtrl+Shift+C");
+        assert_eq!(ui_text("{n} פריטים"), "\u{2067}{n} פריטים\u{2069}");
+        assert_eq!(ui_text("Dock ומעטפת"), "\u{2067}Dock ומעטפת\u{2069}");
+        assert_eq!(ui_text("Ctrl+Shift+C"), "Ctrl+Shift+C");
     }
 
     #[test]

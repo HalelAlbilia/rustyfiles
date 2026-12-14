@@ -1349,7 +1349,7 @@ pub fn render(p: &Palette, window: &mut Window, cx: &mut App, lens_owner: bool, 
                                     .children(f.desc.map(|d| div().text_xs().text_color(p.text_secondary).child(d))),
                             )
                             .child(div().flex_shrink_0().text_xs().text_color(p.text_secondary).child(page_label))
-                            .child(Icon::new(L::ChevronRight).size(px(14.)).flex_shrink_0().text_color(p.text_secondary)),
+                            .child(Icon::new(crate::rtl::reading_icon(L::ChevronRight)).size(px(14.)).flex_shrink_0().text_color(p.text_secondary)),
                     )
                     .into_any_element(),
             );
@@ -1457,7 +1457,7 @@ fn related_rows(p: &Palette, sub: Sub) -> Vec<AnyElement> {
                         .child(Icon::new(nav::info(to).icon).size(px(16.)).flex_shrink_0().text_color(p.text_secondary))
                         .child(div().flex_1().min_w_0().text_sm().child(shown))
                         .child(div().flex_shrink_0().text_xs().text_color(p.text_secondary).child(path_text(to)))
-                        .child(Icon::new(L::ChevronRight).size(px(14.)).flex_shrink_0().text_color(p.text_secondary)),
+                        .child(Icon::new(crate::rtl::reading_icon(L::ChevronRight)).size(px(14.)).flex_shrink_0().text_color(p.text_secondary)),
                 )
                 .into_any_element(),
         );
@@ -1486,7 +1486,7 @@ fn path_row(p: &Palette, cat: Cat, cat_name: &str) -> AnyElement {
             open_place(Place::cat(cat), cx);
             window.refresh();
         })
-        .child(Icon::new(L::ChevronLeft).size(px(14.)))
+        .child(Icon::new(crate::rtl::reading_icon(L::ChevronLeft)).size(px(14.)))
         .child(cat_name.to_string())
         .into_any_element()
 }
@@ -1509,7 +1509,7 @@ fn sub_card(p: &Palette, i: usize, info: &'static nav::SubInfo) -> AnyElement {
             info.icon,
             title.into(),
             Some(crate::i18n::t(info.blurb).into()),
-            Some(Icon::new(L::ChevronRight).size(px(14.)).text_color(p.text_secondary).into_any_element()),
+            Some(Icon::new(crate::rtl::reading_icon(L::ChevronRight)).size(px(14.)).text_color(p.text_secondary).into_any_element()),
         ))
         .into_any_element()
 }
