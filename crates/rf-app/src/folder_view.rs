@@ -8491,7 +8491,8 @@ impl FolderView {
                     cells.push((ColKey::Kind, c.child(handle(if search { LOCATION_COL } else { 2 }, cx))));
                 }
                 if vis.size {
-                    let right = !cx.global::<crate::settings::Settings>().windows_file_explorer_theme;
+                    // (right to left: sizes stand at the right edge, as every other column there)
+                    let right = !cx.global::<crate::settings::Settings>().windows_file_explorer_theme && !gpui_kit::layout_rtl();
                     cells.push((ColKey::Size, col("h-size", t!("Boyut"), SortKey::Size, Some(px(w[3])), right, cx).relative().child(handle(3, cx))));
                 }
                 let accent = p.accent;
@@ -9099,7 +9100,7 @@ impl FolderView {
                         .into_any_element(),
                     )));
                     if show_size {
-                    let cell = div().w(px(cw[3])).flex_shrink_0().px_2().flex().justify_end().whitespace_nowrap().overflow_hidden();
+                    let cell = div().w(px(cw[3])).flex_shrink_0().px_2().flex().when(!gpui_kit::layout_rtl(), |d| d.justify_end()).whitespace_nowrap().overflow_hidden();
                     let cell = match calc_link {
                         // "Boyutu hesapla": measures just this folder (doesn't select the row)
                         Some(dir) => cell.child(

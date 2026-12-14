@@ -955,7 +955,7 @@ impl Render for RecycleView {
                 .pr(px(8.))
                 .gap_1()
                 .items_center()
-                .when(col == Col::Size, |d| d.justify_end())
+                .when(col == Col::Size && !gpui_kit::layout_rtl(), |d| d.justify_end())
                 .cursor_pointer()
                 .hover(|s| s.text_color(p.text))
                 .child(div().min_w_0().overflow_hidden().text_ellipsis().whitespace_nowrap().child(label))
@@ -1118,7 +1118,7 @@ impl Render for RecycleView {
                                         .whitespace_nowrap()
                                         .flex_shrink_0()
                                         .flex()
-                                        .justify_end()
+                                        .when(!gpui_kit::layout_rtl(), |d| d.justify_end())
                                         .text_color(p.text_secondary)
                                         .child(format::size(it.size)),
                                 )

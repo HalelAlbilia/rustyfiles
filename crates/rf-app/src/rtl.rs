@@ -71,27 +71,57 @@ enum VisualDirection {
 /// In the right-to-left (Hebrew) layout every one-line text field starts at its right edge while it is empty or holds Hebrew, as in
 /// Windows in Hebrew, and at its left edge once it holds a path or a Latin text. WHY: the toolkit lays a field out left to right, so
 /// an empty path field showed its caret at the left end, on the last letter of the right-aligned "הזן נתיב".
+///
+/// The kit's `Input` sets the field's alignment from the element each time it is drawn (left unless told), so `text_menu::input`
+/// asks `field_is_right` and tells it; the answer is kept here, per field, as its text changes (also a text the program puts in,
+/// which sends no Change). While typing the field's view is not drawn again, so the alignment is also set on the field itself.
 pub fn align_text_fields(cx: &mut App) {
     use gpui_kit::component::input::{InputEvent, InputState};
-    fn align(state: &mut InputState, cx: &mut Context<InputState>) {
-        if !gpui_kit::layout_rtl() {
-            return;
-        }
-        let value = state.value();
-        let shown = if value.is_empty() { state.presentation().placeholder().to_string() } else { value.to_string() };
-        let rtl = first_strong_is_rtl(&shown) || shown.trim().is_empty();
-        state.set_text_align(if rtl { gpui_kit::TextAlign::Right } else { gpui_kit::TextAlign::Left }, cx);
+    fn note(state: &InputState, cx: &Context<InputState>) -> bool {
+        let right = gpui_kit::layout_rtl() && field_reads_rtl(state);
+        let id = cx.entity_id();
+        RIGHT_FIELDS.with(|f| if right { f.borrow_mut().insert(id) } else { f.borrow_mut().remove(&id) });
+        right
     }
     cx.observe_new(|state: &mut InputState, _, cx| {
-        align(state, cx);
+        note(state, cx);
         cx.subscribe_self(|state, ev: &InputEvent, cx| {
-            if let InputEvent::Change = ev {
-                align(state, cx);
+            if let InputEvent::Change = ev
+                && gpui_kit::layout_rtl()
+            {
+                let right = note(state, cx);
+                state.set_text_align(if right { gpui_kit::TextAlign::Right } else { gpui_kit::TextAlign::Left }, cx);
             }
+        })
+        .detach();
+        // (only the note: setting the alignment here would answer the kit's own setting at each drawing, back and forth)
+        cx.observe_self(|state, cx| {
+            note(state, cx);
+        })
+        .detach();
+        let id = cx.entity_id();
+        cx.on_release(move |_, _| {
+            RIGHT_FIELDS.with(|f| f.borrow_mut().remove(&id));
         })
         .detach();
     })
     .detach();
+}
+
+thread_local! {
+    static RIGHT_FIELDS: std::cell::RefCell<std::collections::HashSet<gpui_kit::EntityId>> = Default::default();
+}
+
+/// Whether the text field `id` is drawn aligned right (see `align_text_fields`).
+pub fn field_is_right(id: gpui_kit::EntityId) -> bool {
+    RIGHT_FIELDS.with(|f| f.borrow().contains(&id))
+}
+
+/// Whether a text field starts at its right edge in the right-to-left layout: empty (then its hint decides) or holding Hebrew.
+pub fn field_reads_rtl(state: &gpui_kit::component::input::InputState) -> bool {
+    let value = state.value();
+    let shown = if value.is_empty() { state.presentation().placeholder().to_string() } else { value.to_string() };
+    first_strong_is_rtl(&shown) || shown.trim().is_empty()
 }
 
 pub fn first_strong_is_rtl(text: &str) -> bool {
